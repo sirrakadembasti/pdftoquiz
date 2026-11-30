@@ -45,14 +45,14 @@ test('Arayüz regresyonu: pano reddi, önizleme dönüşü, sekme/arama/rehber v
  global.location.search='';global.__qaUser={userId:'teacher-1',email:'t@example.test'};
  global.document={documentElement:{dataset:{}},addEventListener:()=>{},removeEventListener:()=>{},activeElement:{focus:()=>{}},createElement:()=>canvasLib.createCanvas(1,1)};
  Object.defineProperty(global,'navigator',{value:{clipboard:{writeText:async()=>{throw new Error('Permission denied');}}},configurable:true});
- const oldFetch=global.fetch;global.fetch=async()=>Response.json({exams:[{id:crypto.randomUUID(),title:'Türkçe testi',subject:'Türkçe',count:1,duration:10}]});
+ const oldFetch=global.fetch;const listed=[{id:crypto.randomUUID(),title:'Türkçe testi',subject:'Türkçe',count:1,duration:10}];global.fetch=async(url)=>{const needle=(new URL(String(url),'http://localhost').searchParams.get('q')||'').toLocaleLowerCase('tr'),rows=listed.filter(x=>(x.title+' '+x.subject).toLocaleLowerCase('tr').includes(needle));return Response.json({exams:rows,total:rows.length,page:1,pages:1,pageSize:24,truncated:false});};const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,500));});
  let app;const txt=n=>typeof n==='string'?n:!n?'':(n.children||[]).map(txt).join(' ');const click=async s=>{const b=app.root.findAllByType('button').find(b=>txt(b).includes(s));assert.ok(b&&!b.props.disabled,s);await act(async()=>b.props.onClick());};
  try{
  await act(async()=>{app=Renderer.create(React.createElement(load('app/page.js').default));});
  await act(async()=>app.root.findByProps({'aria-label':'Ana sayfa'}).props.onClick({preventDefault(){}}));
  await click('Sınavlarım');const search=app.root.findByProps({placeholder:'Sınav adı veya ders ara…'});
- await act(async()=>search.props.onChange({target:{value:'bulunmaz'}}));assert.match(txt(app.toJSON()),/Eşleşen sınav yok/);
- await act(async()=>search.props.onChange({target:{value:'TÜRKÇE'}}));assert.match(txt(app.toJSON()),/Türkçe testi/);
+ await act(async()=>search.props.onChange({target:{value:'bulunmaz'}}));await settle();assert.match(txt(app.toJSON()),/Eşleşen sınav yok/);
+ await act(async()=>search.props.onChange({target:{value:'TÜRKÇE'}}));await settle();assert.match(txt(app.toJSON()),/Türkçe testi/);
  await act(async()=>app.root.findByProps({title:'Bağlantıyı kopyala'}).props.onClick());
  assert.match(txt(app.toJSON()),/Bağlantıyı elle kopyalayın/);assert.match(app.root.findAllByType('input').find(n=>n.props.readOnly).props.value,/\?exam=/);
  await act(async()=>app.root.findByProps({'aria-label':'Kapat'}).props.onClick());

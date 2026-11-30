@@ -54,7 +54,7 @@ test('Sürüm geri alma: doğrulama, yetki, silinmiş sınav ve eşzamanlı gün
  const {id}=await create({title:'A'});await retitle(id,'B');
  for(const bad of [{version:0},{version:'x'},{},{version:1.5},'{bozuk']){assert.equal((await restore(id,bad)).status,400,JSON.stringify(bad));}
  assert.equal((await restore(id,{version:99})).status,404,'olmayan sürüm');
- assert.equal((await restore(id,{version:1},{'Content-Type':'application/json'})).status,400,'Origin yoksa reddedilir');
+ assert.equal((await restore(id,{version:1},{'Content-Type':'application/json'})).status,403,'Origin yoksa reddedilir');
  global.__qaUser=B;assert.equal((await restore(id,{version:1})).status,403);global.__qaUser=null;assert.equal((await restore(id,{version:1})).status,401);
  global.__qaUser=A;assert.equal((await restore(id,{version:1,baseVersion:1})).status,409,'eski sürümden açılmış arayüz');
  assert.equal((await restore(id,{version:1,baseVersion:2})).status,200);

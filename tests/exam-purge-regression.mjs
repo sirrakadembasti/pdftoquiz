@@ -58,6 +58,6 @@ test('Kalıcı silme: tanım, PDF, görseller, sürümler, sonuçlar, belirteçl
 test('Kalıcı silme: yalnız sahibi, oturum ve Origin gerekir',async()=>{
  const id=await populated();assert.equal((await del(id)).status,200);const before=keysOf(id).length;
  global.__qaUser=B;assert.equal((await purge(id,{title:'Silinecek sınav'})).status,403);global.__qaUser=null;assert.equal((await purge(id,{title:'Silinecek sınav'})).status,401);
- global.__qaUser=A;assert.equal((await purge(id,{title:'Silinecek sınav'},{'Content-Type':'application/json'})).status,400,'Origin yoksa reddedilir');
+ global.__qaUser=A;assert.equal((await purge(id,{title:'Silinecek sınav'},{'Content-Type':'application/json'})).status,403,'Origin yoksa reddedilir');
  assert.equal(keysOf(id).length,before,'yetkisiz isteklerde hiçbir şey silinmez');
 });

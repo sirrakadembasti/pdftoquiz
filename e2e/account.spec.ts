@@ -9,7 +9,7 @@ test('Hesap: uyuşmayan şifre sunucuya gitmez; şifre değişir ve eski haline 
   const form = page.getByRole('form', { name: 'Şifre değiştir' });
   const change = async (from: string, to: string, again = to) => {
     await form.getByLabel('Mevcut şifre').fill(from);
-    await form.getByLabel('Yeni şifre (en az 12 karakter)').fill(to);
+    await form.getByLabel('Yeni şifre', { exact: true }).fill(to);
     await form.getByLabel('Yeni şifre (tekrar)').fill(again);
     await form.getByRole('button', { name: 'Şifreyi değiştir' }).click();
   };

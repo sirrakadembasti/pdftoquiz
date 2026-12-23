@@ -41,6 +41,8 @@ export async function parseExamForm(request:Request){
 // "Sınavlarım" listesi için özet; durum alanları yalnız doluyken yazılır.
 export function examSummary(e:any){return {id:e.id,title:e.title,subject:e.subject,duration:e.duration,count:e.questions.length,created:e.created,version:e.version||1,...(e.updated?{updated:e.updated}:{}),...(e.closed?{closed:true}:{}),...(e.opensAt?{opensAt:e.opensAt}:{}),...(e.closesAt?{closesAt:e.closesAt}:{}),...(e.deleted?{deleted:e.deleted}:{})};}
 
+// Yönetim işlemleri: rol her istekte veritabanından okunur; yetkisi alınan hesap hemen dışarıda kalır.
+export async function requireAdmin(){const u=await currentUser();if(!u)throw new Error('AUTH');if(u.role!=='admin')throw new Forbidden('Bu bölüm yalnız yöneticilere açıktır.');return u;}
 export async function isOwner(e:any){try{return await owner()===e.owner;}catch{return false;}}
 // Öğrenci erişimi: silinmiş sınav 404; elle kapatılmış, henüz açılmamış veya süresi dolmuş sınav 403 (açıklamalı). Öğretmen işlemleri bu kapıdan geçmez.
 export function assertOpen(e:any,now=Date.now()){

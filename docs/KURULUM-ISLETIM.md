@@ -10,7 +10,7 @@ Komutlar [README](../README.md) içindeki "Hızlı başlangıç" bölümündedir
 
 `pnpm install` bağımlılıkları kilit dosyasına göre kurar. SQLite dosyası (`data/quiz.db`) ve şeması ilk çalıştırmada kendiliğinden oluşur.
 
-**İlk öğretmen hesabı:** Hesap olmadan giriş yapılamaz (kayıt sayfası yoktur). Sunucu her açılışta (`instrumentation.ts` → `lib/initial-account.ts`) veritabanında hiç hesap yoksa ve `.env` içinde `INITIAL_ADMIN_PASSWORD` doluysa hesabı kendisi oluşturur: e-posta `INITIAL_ADMIN_EMAIL` (varsayılan `admin@local.test`), ad `INITIAL_ADMIN_NAME` (varsayılan `Öğretmen`). Şifre 12–256 karakter, e-posta geçerli olmalıdır; aksi hâlde sunucu açılır, günlüğe uyarı yazar ve hesap oluşturmaz. Şifre boşsa hiçbir şey yapılmaz; bu durumda `pnpm user:add` ile hesap oluşturun. Hesap bir kez oluşunca bu üç değer yok sayılır; `.env`'i değiştirmek giriş bilgisini değiştirmez.
+**İlk öğretmen hesabı:** İlk hesap yönetici olur. Hiç hesap yokken kayıt ekranı kapalıdır, bu yüzden ilk hesap aşağıdaki yolla açılır. Sunucu her açılışta (`instrumentation.ts` → `lib/initial-account.ts`) veritabanında hiç hesap yoksa ve `.env` içinde `INITIAL_ADMIN_PASSWORD` doluysa hesabı kendisi oluşturur: e-posta `INITIAL_ADMIN_EMAIL` (varsayılan `admin@local.test`), ad `INITIAL_ADMIN_NAME` (varsayılan `Öğretmen`). Şifre 12–256 karakter, e-posta geçerli olmalıdır; aksi hâlde sunucu açılır, günlüğe uyarı yazar ve hesap oluşturmaz. Şifre boşsa hiçbir şey yapılmaz; bu durumda `pnpm user:add` ile hesap oluşturun. Hesap bir kez oluşunca bu üç değer yok sayılır; `.env`'i değiştirmek giriş bilgisini değiştirmez.
 
 `.env` dosyası git dışıdır; şifre düz metin olarak orada durur. İlk girişten sonra satırı silebilirsiniz, hesap veritabanında kalır.
 
@@ -39,7 +39,8 @@ Windows'ta `build`, pnpm bağımlılık bağlantılarını ve SQLite yerel paket
 - Yanıtlara CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` ve `Referrer-Policy: same-origin` eklenir.
 - Öğrenci sonucu: sınav açılırken tek kullanımlık deneme belirteci alınır; sınav başına IP başına 10 dakikada `ATTEMPT_LIMIT_PER_10MIN` (varsayılan 60) başlatma/gönderim sınırı vardır. Okul gibi tek IP'den çok öğrenci giriyorsa değeri artırın. Aynı ad (+ IP) ile ikinci gönderim reddedilir; aynı adlı iki öğrenci varsa adlarını ayırt edecek şekilde (ör. sınıf numarası) yazmalarını isteyin. Düzenleyicideki "soru bazlı durumu göster" seçeneği kapalıyken öğrenci yalnız toplam/bölüm sonucunu görür.
 - Şifre 12–256 karakter olmalıdır; `user:add` ve `user:reset` rastgele bir şifre üretip terminalde gösterir.
-- Yeni öğretmen: `pnpm user:add`. Şifre sıfırlama (şifre unutulduysa): `user:reset` (eski oturumları da iptal eder). Şifre terminalde gösterilir.
+- **Yönetim paneli:** Yönetici, `/account` sayfasında "Kullanıcılar" ve "Uygulama" bölümlerini görür: kayıt onaylama/reddetme, hesap ekleme, yönetici yapma, geçici şifre üretme, devre dışı bırakma ve kayıt ayarı (yönetici onayıyla — varsayılan, herkese açık, kapalı). Eski veritabanında en eski etkin hesap ilk açılışta yönetici olur.
+- Yeni öğretmen komut satırından: `pnpm user:add`. Şifre sıfırlama (şifre unutulduysa): `user:reset` (eski oturumları da iptal eder). Şifre terminalde gösterilir.
 - Şifreyi bilen öğretmen `/account` sayfasından şifresini değiştirebilir; bu cihaz dışındaki tüm oturumlar kapanır. Aynı sayfadan "diğer oturumları kapat" ve "tüm oturumlardan çık" kullanılabilir (telefon/ortak bilgisayar kaybında).
 
 ## 4. Veri ve yedek

@@ -8,7 +8,7 @@ Diğer belgeler: kısa başlangıç [README](README.md) · kurulum/sunucu/hesap/
 
 Öğretmen bir PDF sınavı yükler; uygulama **tarayıcıda** PDF.js ile metni/konumları okur (taranmış sayfalarda Tesseract OCR, `tur+eng`), soruları ve A–E şıklarını ayırır, soru/şık görsellerini kırpar. Öğretmen düzenler, cevap anahtarını işler, isteğe bağlı AI ile kalite kontrolü yapar ve sınavı yayınlar. Öğrenci paylaşım bağlantısıyla (`/?exam=<uuid>`) sınavı çözer; puanlama **sunucuda** yapılır.
 
-İki rol: **öğretmen** (hesap ve oturum gerekir) ve **öğrenci** (hesapsız, yalnız bağlantı). Tek kullanıcılı, yerel SQLite'lı, harici hizmet gerektirmeyen bir uygulamadır; çok kullanıcılı portal değildir (kayıt sayfası yoktur).
+İki rol: **öğretmen** (hesap ve oturum gerekir) ve **öğrenci** (hesapsız, yalnız bağlantı). Öğretmen hesapları iki yetki taşır: `admin` (yönetici) ve `teacher`. Kayıt sayfası vardır; varsayılan ayarda yeni hesap yönetici onayı bekler. Her öğretmen yalnız kendi sınavlarını görür (yönetici de başkasının sınav içeriğini göremez, yalnız sayıları görür). Yerel SQLite'lıdır, harici hizmet gerektirmez.
 
 ## 2. Hızlı komutlar
 
@@ -18,7 +18,7 @@ Diğer belgeler: kısa başlangıç [README](README.md) · kurulum/sunucu/hesap/
 | `build` | `scripts/build.mjs`: önce lisans envanterini üretir, `next build --webpack`, sonra standalone çıktıyı tamamlar. |
 | `start` | `scripts/serve.mjs`: `.next/standalone/server.js`'i `127.0.0.1:3000`'de başlatır (önce `build`). |
 | `typecheck` | `tsc --noEmit --incremental false`. ESLint **yoktur**; statik denetim yalnız `tsc`. |
-| `test` | Politika + lisans denetimi + 33 regresyon dosyası (aşağıda §10). |
+| `test` | Politika + lisans denetimi + 38 regresyon dosyası (aşağıda §10). |
 | `test:server` | Gerçek üretim sunucusu + SQLite (önce `build`). |
 | `test:e2e` | Playwright ile gerçek Chromium'da uçtan uca testler (`e2e/`; önce `build` ve bir kez `pnpm exec playwright install chromium`). |
 | `user:add` / `user:reset` | Öğretmen ekle (etkileşimli, rastgele şifre) / şifre sıfırla. |
@@ -56,8 +56,8 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `app/exam-panel.tsx` | Öğretmen paneli: `ExamCard`, `AccessModal`, `DeleteModal`, `ResultsModal` (ve yalnız içeride kullanılan `examState`, `fmtSeconds`, `toLocalInput`, `FLAG_TEXT`). |
 | `app/editor-parts.tsx` | Düzenleyici bileşenleri: `PDFView`, `SourceBadge`, `HybridReview`, `OptionImagePreview`, `BulkAnswers`, `AIUsageCard`. Testler bunları doğrudan `app/editor-parts.js` üzerinden yükler. |
 | `app/client-ui.tsx` | Arayüz modüllerinin ortak yardımcıları: `api` (zaman aşımlı `fetch` + Türkçe hata iletileri), `Modal` ve `loadScript` (PDF.js/Tesseract betiklerini bir kez yükler). |
-| `app/account/page.tsx` | Hesap sayfası: giriş; oturum açıkken şifre değiştirme, etkin oturum sayısı, "diğer oturumları kapat" ve "tüm oturumlardan çık" (kayıt sayfası yok). |
-| `app/api/**` | `exams` (GET liste, POST kaydet), `exams/[id]` (GET sınav/sonuç/pdf/görsel/düzenle, POST sonuç gönder), `auth/{login,logout,me}`, `ai`, `health`, `llm/[...slug]`. |
+| `app/account/page.tsx`, `auth-form.tsx`, `admin-panel.tsx` | Girişsizken giriş/kayıt sekmeleri (`AuthForm`; `?mode=register`). Girişliyken "Hesabım" (ad, şifre, oturumlar) ve yalnız yöneticide "Kullanıcılar" / "Uygulama" sekmeleri (`AdminPanel`; `?tab=users\|app`). |
+| `app/api/**` | `exams` (GET liste, POST kaydet), `exams/[id]` (GET sınav/sonuç/pdf/görsel/düzenle, POST sonuç gönder), `auth/{login,logout,me,register,password,sessions}`, `admin`, `ai`, `health`, `llm/[...slug]`. |
 | `app/llm/[[...slug]]/route.js`, `app/actions/llm.js`, `llm.js`, `.llm-manager.json`, `instrumentation.ts` | LLM Manager bağlantısı ve açılışta ilk hesap oluşturma (§9). |
 | `lib/quiz.ts` | **Çekirdek alan modeli**: `Question`, `Exam`, `Section` tipleri; `parsePages`, `validateExam`, `examIssues` (yayın kapısı), `grade`, `studentExam` (öğrenci görünümü), görsel koruma. |
 | `lib/pdf-import.ts` | Dönüşüm orkestrasyonu (`convertPDF`) ve tuval/görsel yardımcıları (kırpma, kırmızı mürekkep, OCR boşluk kurtarma). |
@@ -73,7 +73,7 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 
 ## 5. Veri modeli
 
-**Tablolar** (`lib/db.ts`): `User(id,email,name,passwordHash,createdAt)`, `Session(tokenHash,userId,expiresAt)`, `LoginLimit(key,count,expiresAt)`, `StoredObject(key,data BLOB,contentType,customMetadata,updatedAt)`.
+**Tablolar** (`lib/db.ts`): `User(id,email,name,passwordHash,createdAt,role,status,lastLoginAt)` (`role`: `admin`/`teacher`; `status`: `active`/`pending`/`disabled`; son üç sütun eski veritabanına `migrateUsers` ile eklenir, yönetici yoksa en eski etkin hesap yönetici olur), `AppSetting(key,value)` (`registration`), `Session(tokenHash,userId,expiresAt)`, `LoginLimit(key,count,expiresAt)`, `StoredObject(key,data BLOB,contentType,customMetadata,updatedAt)`.
 
 **`StoredObject` anahtar şeması** (asıl veri burada):
 
@@ -114,6 +114,9 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `POST /api/exams/{id}?action=start` | herkes + `sameOrigin` | Tek kullanımlık **deneme belirteci** verir (hash'i `exams/{id}/tokens/` altında, süre = sınav süresi + 15 dk). IP + sınav başına hız sınırı (`ATTEMPT_LIMIT_PER_10MIN`, varsayılan 60/10 dk; sayaç süreç belleğindedir). |
 | `POST /api/exams/{id}` | herkes + `sameOrigin` + belirteç | Öğrenci sonucu. Belirteç zorunlu ve atomik harcanır (`consumeAttempt`); aynı ad (+ IP; büyük/küçük harf ve boşluk fark etmez) ile ikinci gönderim `409` ile reddedilir (`claimSubmission`, `exams/{id}/submitted/`); belirteçten sınav süresi + 2 dk geçmişse `400`; sonuç kaydına `started` ve `seconds` yazılır. `answers` soru kimliklerine göre süzülür; ad `<`/`>` içeremez. Yanıtta `correct` hiçbir zaman yok; soru bazlı `details` (durum) **yalnız sınavda `showDetails: true` ise** gelir (varsayılan kapalı: yalnız toplam ve bölüm sayıları). |
 | `POST /api/auth/login`, `logout`, `GET me` | — | scrypt, 7 gün oturum, kilit e-posta+IP çifti başına 15 dk'da 8 hatalı giriş (e-posta başına tüm IP'lerden 60), hatalı denemede artan gecikme, `sameOrigin`. |
+| `PATCH /api/auth/me` | oturum + `sameOrigin` | `{name}`: yalnız görünen ad değişir. |
+| `GET/POST /api/auth/register` | herkes (POST: `sameOrigin` + IP başına 10/10 dk) | `GET` kayıt kipini verir (`approval` varsayılan, `open`, `closed`). `POST {name,email,password}`: istemciden gelen rol/durum yok sayılır; `approval` kipinde hesap `pending` açılır. Aynı e-posta `409`, kapalı kayıt `403`, en çok 100 bekleyen kayıt. **Hiç hesap yokken kayıt kapalıdır** (ilk ziyaretçi yönetici olamaz). |
+| `GET/POST /api/admin` | yönetici (`requireAdmin`) + POST'ta `sameOrigin` | `GET`: hesaplar, kayıt kipi, sayılar (şifre özeti ve sınav içeriği yok). `POST {action}`: `create`, `approve`, `reject` (yalnız bekleyen kaydı siler), `disable` (oturumları kapatır), `enable`, `role`, `reset-password`, `registration`. Geçici şifre yalnız o yanıtta görünür. Yönetici kendi hesabını buradan değiştiremez. |
 | `POST /api/auth/password` | oturum + `sameOrigin` | `{current, next}`: mevcut şifre doğrulanır (kullanıcı başına 5 hatalı deneme/15 dk → 429, artan gecikme), yeni şifre 12–256 karakter ve eskisinden farklı olmalı; başarıda **geçerli oturum dışındaki tüm oturumlar kapanır**. |
 | `POST /api/auth/sessions` | oturum + `sameOrigin` | `{scope:'others'}` geçerli oturumu korur, `{scope:'all'}` hepsini kapatır ve çerezi siler. `GET /api/auth/me` etkin oturum sayısını (`sessions`) da verir. Oturum listesi/cihaz adı yoktur (şema yalnız token özeti, kullanıcı ve bitiş tutar). |
 | `POST /api/ai` | öğretmen + `sameOrigin` | Kullanıcının anahtarıyla izinli üç adrese istek aktarır (§8). |
@@ -151,7 +154,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 
 ## 10. Test düzeni (bir şey değiştirmeden önce okuyun)
 
-- **Standart paket** `pnpm test` → `scripts/run-tests.mjs`: (1) `check-test-policy.mjs` (`skip` yasak; `lib/db.ts`'i yükleyen test kendi `process.env.DATABASE_URL`'ini ayarlamalı), (2) `licenses.mjs --check`, (3) sabit **liste**deki dosyalar sırayla (`--test`, `tail` hariç). Toplam **333 test**; 37 dosya, yaklaşık yarısı saf mantık, kalanı React/SSR ve API akışı.
+- **Standart paket** `pnpm test` → `scripts/run-tests.mjs`: (1) `check-test-policy.mjs` (`skip` yasak; `lib/db.ts`'i yükleyen test kendi `process.env.DATABASE_URL`'ini ayarlamalı), (2) `licenses.mjs --check`, (3) sabit **liste**deki dosyalar sırayla (`--test`, `tail` hariç). Toplam **345 test**; 38 dosya, yaklaşık yarısı saf mantık, kalanı React/SSR ve API akışı.
 - **Yeni test dosyasını `scripts/run-tests.mjs` içindeki `suites` listesine eklemek zorunludur;** dosya adı `tests/<ad>-regression.mjs` olmalı. Listede olmayan dosya sessizce çalışmaz.
 - **Kaynak, TypeScript'ten anlık derlenir:** testler `typescript.transpileModule` ile `lib/*.ts` ve `app/**/*.tsx`'i `.test-tmp/qa/modules/` altına CommonJS yazar; bağımlılıklar test dosyası içinde mock'lanır: derleme çıktısındaki `lib/session.js` yerine `global.__qaUser` döndüren bir stub, `lib/storage.js` yerine bellek kovası yazılır (bu dosyalar `.test-tmp/` altında üretilir, kaynakta yoktur). Modül eklerseniz test dosyalarındaki derleme listesine (`for (const name of [...])`) eklemeniz gerekebilir.
 - **Gerçek DB yok:** `test` tüm testlere `.test-tmp/run-tests/quiz.db` verir; sunucu testi (`test:server`) sistem geçici klasöründe DB kurar. Gerçek `data/quiz.db`'ye dokunan test yazmayın.
@@ -183,7 +186,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 ## 13. Değişmezler (güvenlik ve veri bütünlüğü)
 
 1. Öğrenciye giden hiçbir yanıt `correct`, cevap anahtarı, kaynak PDF veya işaretsiz olmayan kaynak görseli taşımamalıdır (`studentExam`, `?action=asset` izin listesi, sonuç yanıtında `correct` temizliği). Bu mantığa dokunan her değişiklik regresyon testi gerektirir.
-2. Öğretmen işlemleri `owner()` ile sahiplik kontrolü yapar; başka öğretmenin görseli kopyalanamaz (`saveAssets`).
+2. Yönetim işlemleri `requireAdmin()` ile korunur; rol ve durum her istekte veritabanından okunur, `active` olmayan hesabın oturumu geçersizdir. Öğretmen işlemleri `owner()` ile sahiplik kontrolü yapar; başka öğretmenin görseli kopyalanamaz (`saveAssets`).
 3. Değiştiren her istek `sameOrigin` ile doğrulanır: `Origin` varsa uygulamanın adresiyle eşleşmeli; yoksa `Sec-Fetch-Site` `same-origin`/`none` olmalı, aksi halde `403` ile reddedilir. İstemci IP'si yalnız `TRUST_PROXY=true` iken (güvenilir ters vekilin eklediği son `X-Forwarded-For` girdisi) kullanılır; kapalıyken tüm istemciler tek anahtar sayılır.
 3a. Öğrenci sonucu yanıtı toplam puanı verir; her gönderim bir tahmin sinyali olduğundan belirteç + hız sınırı kaldırılmamalıdır. Güvenlik başlıkları (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`) `next.config.ts` içindedir; yeni dış kaynak/worker eklerseniz CSP'yi güncelleyin.
 4. AI adres beyaz listesi genişletilirken SSRF riski düşünülmelidir.
@@ -194,7 +197,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 - `app/editor-view.tsx` (~24 KB): düzenleyici JSX'i tek bileşen olarak taşındı ama alt bileşenlere bölünmedi (çözümleme özeti, dönüşüm kontrolü, sayfa sınıflandırması, soru listesi, kaynak karşılaştırma); isteğe bağlı iş (docs/YOL-HARITASI.md madde 4). `app/globals.css` (~47 KB) tek dosya. Taranmış belgelerde sentetik fixture'ın bulduğu üç dönüşüm açığı (anahtarın yarısının düşmesi, kapak tablosundan bölüm çıkmaması, sütun sonundaki numarasız sorular) — ilk ikisi kapandı, üçüncü (sütun sonundaki numarasız sorular) bilinçli olarak açık bırakıldı; öncelik sırası: docs/YOL-HARITASI.md "Devam rehberi".
 - Güncelleme (PUT), yumuşak silme ve kapatma var; kalıcı silme yalnız silinmiş sınavda, başlık yazılarak (sonuçlar dahil, geri alınamaz). Sürüm geçmişi var (son 10 sürüm, arayüzde "Sürüm geçmişi" penceresi); kaynak PDF sürümlenmez, yalnız en son yüklenen kalır. Sonuç kaydında `version` tutulur. Öğrencinin cihazdaki yarım yanıtı (`attempt-<id>`) soru kimlikleri değişirse yeni sürümle eşleşmeyebilir.
 - `POST /api/exams/{id}` (öğrenci sonucu) kimliksizdir; belirteç + IP başına hız sınırı vardır ama sınır tek süreç belleğindedir ve ortak IP'li sınıflarda (NAT) paylaşılır. Süre denetimi yumuşaktır: sorular belirteçsiz okunabildiğinden öğrenci belirteci geç alarak süreyi uzatabilir; sunucu yalnız belirteç yaşını ve kayıtlı süreyi denetler. Aynı ad kuralı aynı adlı iki öğrenciyi (aynı IP'de) engeller. Sınav listesi sayfalıdır (24'lük sayfalar, sunucu tarafı arama) ama her istekte tüm özetler okunur (5000 sınırı); sonuç listesi sayfalı ama her istekte tüm özetler okunur (5000 sınırı) ve analiz tüm tam kayıtları yükler (3000 sınırı); çok büyük sınavlar için indeksli bir sonuç tablosu gerekir. Dışa aktarma yalnız CSV'dir (.xlsx yok).
-- Kayıt sayfası yok; yeni hesap yalnız CLI (`user:add`) ve ilk hesap `.env` ile eklenir; şifre unutulursa `user:reset`. Şifre değiştirme ve oturum kapatma arayüzde var ama oturum listesi (cihaz/son kullanım) yok. Çok kullanıcı portalı ayrı bir tasarım işidir.
+- Kayıt ve yönetim paneli var ama e-posta gönderimi yok: e-posta doğrulanmaz, onay bildirimi gitmez, unutulan şifreyi yönetici sıfırlar (tek yönetici için `user:reset`). Etkin hesap silinmez, yalnız devre dışı bırakılır; yönetim işlemlerinin denetim kaydı yoktur. Oturum listesi (cihaz/son kullanım) yok.
 - LLM Manager, uygulama işlevlerine (ör. soru üretme) bağlanmadı; bağlanacaksa `app/actions/llm.js` içindeki yetkilendirme `currentUser()` ile yapılmalı. Panelin token toplamı gizli düşünme tokenlarını saymaz.
 - Taranmış belgelerde yoğun öğretmen kontrolü beklenir (grup-36: 50 sorunun 47'sinde uyarı, 6 boş şık).
 - ESLint ve Windows dışı platform doğrulaması yok.

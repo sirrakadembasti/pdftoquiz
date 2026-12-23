@@ -153,6 +153,10 @@ Doğrulananlar: beklenen sayı 24 ve kitapçık B okunur; numaralar benzersiz; 4
 
 Sıradaki: 1. açığın düzeltmesi (ayrı PR, kendi regresyon testiyle), sonra 2.
 
+## Giriş/kayıt ve yönetim paneli (23 Aralık 2026)
+
+`/account` sekmeli giriş/kayıt ekranına dönüştü; girişten sonra "Hesabım", yöneticide ayrıca "Kullanıcılar" ve "Uygulama" bölümleri açılır. Kayıt varsayılan olarak yönetici onaylıdır. Ayrıntı: AGENTS.md §5, §6, §14. Testler: `tests/admin-regression.mjs`, `e2e/admin.spec.ts`. Yapılmayanlar: e-posta doğrulama/bildirim, yönetim işlem kaydı, oturum listesi.
+
 ## Önerilen sıra
 
 | Aşama | Kapsam | Maddeler | Doğrulama |

@@ -7,6 +7,7 @@
 - PDF'i tarayıcıda yerel olarak sorulara ve şıklara dönüştürür (PDF.js + Tesseract OCR, taranmış sayfalar dahil).
 - Öğretmen soruları, görselleri ve cevap anahtarını düzenler; isteğe bağlı AI kalite kontrolü kullanıcının kendi anahtarıyla çalışır.
 - Öğrenci sınavı paylaşım bağlantısıyla çözer; puanlama sunucuda yapılır, öğrenciye cevap anahtarı gönderilmez.
+- Panelden PDF'ler, sınavlar, katılımcılar ve raporlar yönetilir; sonuçlar, yanıtlar ve soru analizi CSV olarak (Excel'de açılır) indirilir, rapor yazdırılır ya da PDF olarak kaydedilir.
 
 Sınırlar: 20 MB / 100 sayfa PDF, 300 soru, 1200 görsel. Taranmış belgelerde öğretmen kontrolü beklenir.
 
@@ -21,7 +22,22 @@ pnpm install
 Copy-Item .env.example .env
 ```
 
-`.env` dosyasını açıp `INITIAL_ADMIN_PASSWORD=` satırına en az 12 karakterlik bir şifre yazın, sonra `pnpm dev` ile başlatın. Hesap yoksa sunucu ilk açılışta `admin@local.test` e-postası (`INITIAL_ADMIN_EMAIL` ile değişir) ve bu şifreyle öğretmen hesabını kendisi oluşturur; http://localhost:3000/account sayfasından giriş yapın. Veritabanı da ilk çalıştırmada kendiliğinden oluşur. Hesap oluştuktan sonra `.env`'deki bu değerler yok sayılır; şifreyi değiştirmek için `pnpm user:reset` kullanın. Şifre yazmak istemezseniz `pnpm user:add` rastgele şifreli hesap oluşturur ve şifreyi terminalde gösterir.
+`pnpm dev` ile başlatıp http://localhost:3000/account sayfasını açın. Veritabanı ilk çalıştırmada kendiliğinden oluşur.
+
+### Demo hesabı
+
+Uygulamayı ve paneli örnek sınavlar, PDF'ler ve sonuçlarla denemek için:
+
+| | |
+|---|---|
+| **E-posta** | `demo@local.test` |
+| **Şifre** | `demo12345678` |
+
+Bilgiler `.env` içindeki `DEMO_EMAIL` ve `DEMO_PASSWORD` satırlarından gelir, giriş ekranının altında da görünür ("Demo hesabıyla gir"). Hesap sunucu açılırken oluşturulur. **Uygulamayı internete açarken `DEMO_PASSWORD` satırını boşaltın;** demo hesabı kapanır ve bu şifre geçersiz olur.
+
+### Kendi hesabınız
+
+Aynı sayfadaki **Kayıt ol** sekmesinden ad, e-posta ve en az 12 karakterlik bir şifreyle hesap açın; onay gerekmez, hemen girersiniz. Her hesap yalnız kendi PDF'lerini, sınavlarını ve sonuçlarını görür. Yeni kaydı kapatmak için `REGISTRATION_ENABLED=false` yapın. Şifrenizi unutursanız `pnpm user:reset` yenisini üretir.
 
 ## Komutlar
 

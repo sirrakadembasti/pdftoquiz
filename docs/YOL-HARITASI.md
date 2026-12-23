@@ -153,9 +153,9 @@ Doğrulananlar: beklenen sayı 24 ve kitapçık B okunur; numaralar benzersiz; 4
 
 Sıradaki: 1. açığın düzeltmesi (ayrı PR, kendi regresyon testiyle), sonra 2.
 
-## Giriş/kayıt ve yönetim paneli (23 Aralık 2026)
+## Kişisel panel, demo hesabı ve onaysız kayıt (23 Aralık 2026)
 
-`/account` sekmeli giriş/kayıt ekranına dönüştü; girişten sonra "Hesabım", yöneticide ayrıca "Kullanıcılar" ve "Uygulama" bölümleri açılır. Kayıt varsayılan olarak yönetici onaylıdır. Ayrıntı: AGENTS.md §5, §6, §14. Testler: `tests/admin-regression.mjs`, `e2e/admin.spec.ts`. Yapılmayanlar: e-posta doğrulama/bildirim, yönetim işlem kaydı, oturum listesi.
+Karar (kullanıcı): uygulama kişiseldir, rol ve yönetici onayı yoktur. PR #26 ile gelen yönetici rolü, onay akışı ve `/api/admin` kaldırıldı; `/account` sekmeli giriş/kayıt ve "Hesabım"dan oluşur. Eklenenler: demo hesabı (`lib/demo.ts`, `lib/demo-data.ts`), "PDF'lerim" kitaplığı, "Raporlar" (tüm sınavlar, katılımcı geçmişi, dönem süzgeci, CSV), katılımcı yanıt ayrıntısı, başlayıp göndermeyenler, öğrenci araması, yanıt/analiz CSV'si, yazdırılabilir `/report`, sınav çoğaltma. Testler: `tests/panel-regression.mjs`, `e2e/panel.spec.ts`. Yapılmayanlar: e-posta doğrulama/şifre e-postası, hesap silme, `.xlsx`, oturum listesi.
 
 ## Önerilen sıra
 

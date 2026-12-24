@@ -101,3 +101,4 @@
 @media(max-width:760px){.data-list li{grid-template-columns:auto minmax(0,1fr)}.data-list .row-actions{grid-column:1/-1}.section-title{flex-wrap:wrap}}
 @media print{:root,[data-theme=dark]{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--border:#bbb;--soft:#eee;color-scheme:light}.sidebar,.topbar,.footer,.toast,.no-print,.row-actions,.auth-required{display:none!important}.main-wrap{margin:0!important}main{padding:0!important;max-width:none!important}.table-wrap{overflow:visible}tr{break-inside:avoid}.panel-card{break-inside:avoid;box-shadow:none}[aria-label="Dışa aktar"]{display:none}}
 .report-page .table-wrap{max-height:none}
+label.check-label{display:flex;align-items:center;gap:8px}label.check-label input{margin-top:0}

@@ -64,6 +64,9 @@ export const db={
   async deleteMany({where}:{where:{key:string}}){const result=await execute('DELETE FROM "LoginLimit" WHERE "key"=?',[where.key]);return {count:result.rowsAffected};}
  },
  storedObject:{
+  // Çok kayıt tek işlemde yazılır/silinir: SQLite her ayrı yazmada diski eşitler, yüzlerce görselde bu bir dakikayı aşabilir.
+  async insertMany(rows:{key:string;data:Uint8Array;contentType:string|null}[]){if(!rows.length)return;await ensureDatabase();const now=new Date().toISOString();await client.batch(rows.map(r=>({sql:'INSERT INTO "StoredObject" ("key","data","contentType","customMetadata","updatedAt") VALUES (?,?,?,NULL,?)',args:[r.key,r.data,r.contentType,now] as InValue[]})),'write');},
+  async deleteMany(keys:string[]){if(!keys.length)return;await ensureDatabase();const stmts=[];for(let i=0;i<keys.length;i+=200){const part=keys.slice(i,i+200);stmts.push({sql:'DELETE FROM "StoredObject" WHERE "key" IN ('+part.map(()=>'?').join(',')+')',args:part as InValue[]});}await client.batch(stmts,'write');},
   // Önekle başlayan kayıt sayısı (anahtar dizini üzerinden; içerik okunmaz).
   async count({prefix}:{prefix:string}){return Number((await execute('SELECT COUNT(*) AS count FROM "StoredObject" WHERE "key" >= ? AND "key" < ?',[prefix,prefix+'\uffff'])).rows[0]?.count||0);},
   // Verilen anahtarlardan var olanların boyutu; içerik belleğe alınmaz.

@@ -189,6 +189,12 @@ Karar (kullanıcı): uygulama kişiseldir, rol ve yönetici onayı yoktur. PR #2
 
 **Repoda olmayanlar (yerelde kalır):** `.env`, `data/`, `.test-tmp/` (gerçek sertifika PDF'i ve ölçüm betikleri dahil). Sertifika üzerindeki son ölçüm: 120/120 soru yuvası, 8 bölüm × 15, anahtar 120/120, **7 yer tutucu ve ~15 boş şıklı soru** (OCR'ın hiç okumadığı içerik; öğretmen elle tamamlar). Referans PDF'ler (`pnpm reference`) 50/50; Aşama 5 boyunca dönüşüm hattına dokunulmadı.
 
+## 24 Aralık 2026: sessiz satır kaybı, kalite özeti ve AI ayarları
+
+- **Sessiz satır kaybı (kapandı):** farklı sayfalarda aynı kenar bandına düşen aynı soru satırları ("değildir?", "Müdürlüğü") üst/alt bilgi sanılıp siliniyordu; 50 soruluk gerçek bir kurum sınavında 12 soru etkilendi ve özet "sorun yok" dedi. `isBodyLine` gövdeye bağlı satırı korur. Regresyon: `tests/repeated-body-regression.mjs`, `e2e/repeated-body.spec.ts`.
+- **Yayınlama süresi:** görseller tek SQLite işleminde yazılıyor; yavaş diskte aynı sınav 71 sn yerine 2,7 sn.
+- **AI ayarları:** katalog, serbest adres, model listesi, isteğe bağlı şifreli anahtar. Gerçek sağlayıcıyla deneme yapılmadı (yalnız sahte sağlayıcı).
+
 ## Doğrulanamayanlar
 
 - Düzenleyici araçları (PDF'den alan kırpma, şık görseli yükleme, AI kalite kontrolü) gerçek tarayıcıda otomatik sınanmıyor; PDF yükleme, kapılar, önizleme ve yayınlama Playwright ile sınanıyor.

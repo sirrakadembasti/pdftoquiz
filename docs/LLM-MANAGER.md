@@ -9,7 +9,7 @@ LLM Manager, yapay zekâ sağlayıcılarının (OpenAI, Gemini, Anthropic, DeepS
 | | PDF kalite kontrolü (eski, çalışıyor) | LLM Manager (yeni) |
 |---|---|---|
 | Nerede | Sınav düzenleyicisindeki AI düğmeleri, `/api/ai` | `http://127.0.0.1:3000/llm` |
-| API anahtarı nerede | Siz sekmede girersiniz, yalnız tarayıcı belleğinde durur | Panelde bir kez girilir, şifreli `data/` dosyasında saklanır |
+| API anahtarı nerede | Siz AI ayarlarında girersiniz; varsayılan olarak yalnız sekme belleğinde durur, "hatırla" derseniz hesabınızda şifreli saklanır | Panelde bir kez girilir, şifreli `data/` dosyasında saklanır |
 | Uygulama kullanıyor mu? | Evet | **Henüz hayır.** Panel hazır ama düzenleyici bu profilleri kullanmıyor |
 
 Yani şu an LLM Manager, uygulamanın AI özelliğini değiştirmez; yalnızca profil yönetim ve deneme paneli ekler. Uygulamanın kendi kodundan bu profille soru sormak için `llm.js` içindeki `askLLM(prompt)` vardır, ama `app/actions/llm.js` içindeki `ask` eylemi, öğretmen oturumuna bağlanana kadar bilerek hata verir.

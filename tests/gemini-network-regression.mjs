@@ -29,7 +29,9 @@ test('Gemini array-shaped API errors preserve the provider message',async()=>{
 });
 
 test('Gemini provider defaults to gemini-3.8-flash',()=>{
-  const page=fs.readFileSync(path.join(root,'app/page.tsx'),'utf8');
-  assert.match(page,/googleapis'\)\)\s*setModel\('gemini-3\.8-flash'\)/);
-  assert.doesNotMatch(page,/googleapis'\)\)\s*setModel\('gemini-2\.5-flash'\)/);
+  const m={exports:{}};
+  new Function('exports','module','require',ts.transpileModule(fs.readFileSync(path.join(root,'lib/ai-catalog.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m.exports,m,require);
+  const google=m.exports.aiProviders().find(p=>p.id==='google');
+  assert.equal(google.models[0],'gemini-3.8-flash');
+  assert.equal(google.base,payload.base);
 });

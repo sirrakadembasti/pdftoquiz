@@ -1,6 +1,6 @@
 # Yapay zekâ kod ajanları için proje rehberi (AGENTS.md)
 
-Bu belge, pdftoquiz üzerinde geliştirme yapacak yapay zekâ kod ajanları (ve yeni geliştiriciler) için yazıldı: uygulamanın ne yaptığı, nerede ne olduğu, hangi kuralların bozulmaması gerektiği, nasıl test edildiği ve bilinen tuzaklar. Son güncelleme: 23 Aralık 2026, kişisel panel ve demo hesabı (açık işler ve devam sırası: [docs/YOL-HARITASI.md → "Devam rehberi"](docs/YOL-HARITASI.md)). Her bilgi kodu okuyarak ya da komut çalıştırarak doğrulandı; doğrulanmayanlar açıkça "doğrulanmadı" diye işaretlidir.
+Bu belge, pdftoquiz üzerinde geliştirme yapacak yapay zekâ kod ajanları (ve yeni geliştiriciler) için yazıldı: uygulamanın ne yaptığı, nerede ne olduğu, hangi kuralların bozulmaması gerektiği, nasıl test edildiği ve bilinen tuzaklar. Son güncelleme: 24 Aralık 2026, AI ayarları ve satır kaybı düzeltmesi (açık işler ve devam sırası: [docs/YOL-HARITASI.md → "Devam rehberi"](docs/YOL-HARITASI.md)). Her bilgi kodu okuyarak ya da komut çalıştırarak doğrulandı; doğrulanmayanlar açıkça "doğrulanmadı" diye işaretlidir.
 
 Diğer belgeler: kısa başlangıç [README](README.md) · kurulum/sunucu/hesap/yedek [docs/KURULUM-ISLETIM.md](docs/KURULUM-ISLETIM.md) · test ve PDF/OCR ayrıntısı [docs/GELISTIRICI-REHBERI.md](docs/GELISTIRICI-REHBERI.md) · `/llm` paneli [docs/LLM-MANAGER.md](docs/LLM-MANAGER.md).
 
@@ -18,7 +18,7 @@ Diğer belgeler: kısa başlangıç [README](README.md) · kurulum/sunucu/hesap/
 | `build` | `scripts/build.mjs`: önce lisans envanterini üretir, `next build --webpack`, sonra standalone çıktıyı tamamlar. |
 | `start` | `scripts/serve.mjs`: `.next/standalone/server.js`'i `127.0.0.1:3000`'de başlatır (önce `build`). |
 | `typecheck` | `tsc --noEmit --incremental false`. ESLint **yoktur**; statik denetim yalnız `tsc`. |
-| `test` | Politika + lisans denetimi + 38 regresyon dosyası (aşağıda §10). |
+| `test` | Politika + lisans denetimi + 40 regresyon dosyası (aşağıda §10). |
 | `test:server` | Gerçek üretim sunucusu + SQLite (önce `build`). |
 | `test:e2e` | Playwright ile gerçek Chromium'da uçtan uca testler (`e2e/`; önce `build` ve bir kez `pnpm exec playwright install chromium`). |
 | `user:add` / `user:reset` | Öğretmen ekle (etkileşimli, rastgele şifre) / şifre sıfırla. |
@@ -56,6 +56,7 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `app/exam-panel.tsx` | Öğretmen paneli: `ExamCard`, `AccessModal`, `DeleteModal`, `ResultsModal` (öğrenci araması, yanıt ayrıntısı, göndermeyenler, CSV'ler), `VersionsModal`, `PurgeModal`. |
 | `app/pdf-panel.tsx`, `app/reports-panel.tsx`, `app/report/page.tsx` | "PDF'lerim" kitaplığı; "Raporlar" (tüm sınavlar/katılımcılar, dönem, CSV, yazdırma); tek sınavın yazdırılabilir raporu (`/report?exam=<uuid>`). |
 | `app/editor-parts.tsx` | Düzenleyici bileşenleri: `PDFView`, `SourceBadge`, `HybridReview`, `OptionImagePreview`, `BulkAnswers`, `AIUsageCard`. Testler bunları doğrudan `app/editor-parts.js` üzerinden yükler. |
+| `app/ai-settings.tsx` | "AI dönüşüm ayarları" penceresi (sağlayıcı/adres/model listeleri + elle giriş, model getirme, bağlantı testi, hatırla/sil). Durum `useEditor`'dadır. |
 | `app/client-ui.tsx` | Arayüz modüllerinin ortak yardımcıları: `api` (zaman aşımlı `fetch` + Türkçe hata iletileri), `Modal` ve `loadScript` (PDF.js/Tesseract betiklerini bir kez yükler). |
 | `app/account/page.tsx`, `auth-form.tsx` | Girişsizken giriş/kayıt sekmeleri ve demo hesabı kutusu (`AuthForm`; `?mode=register`). Girişliyken "Hesabım" (ad, şifre, oturumlar; demo hesabında ad/şifre kilitli). |
 | `lib/demo.ts`, `lib/demo-data.ts` | Demo hesabının açılışta kurulması/kapatılması ve örnek içerik (`instrumentation.ts` çağırır). |
@@ -64,12 +65,12 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `lib/quiz.ts` | **Çekirdek alan modeli**: `Question`, `Exam`, `Section` tipleri; `parsePages`, `validateExam`, `examIssues` (yayın kapısı), `grade`, `studentExam` (öğrenci görünümü), görsel koruma. |
 | `lib/pdf-import.ts` | Dönüşüm orkestrasyonu (`convertPDF`) ve tuval/görsel yardımcıları (kırpma, kırmızı mürekkep, OCR boşluk kurtarma). |
 | `lib/pdf-layout.ts` | Satır/sütun/okuma sırası, şık dizisi onarımı, numara boşluğu, sayfa sınıflandırma. Saf mantık, test edilmesi en kolay modül. |
-| `lib/hybrid.ts`, `lib/ai.ts`, `lib/provider-fetch.ts` | Kalite kapısı + AI önerileri; AI isteği ve kullanım sayacı; Gemini için DNS yedeği. |
+| `lib/hybrid.ts`, `lib/ai.ts`, `lib/provider-fetch.ts`, `lib/ai-catalog.ts`, `lib/ai-settings.ts` | Kalite kapısı + AI önerileri; AI isteği, adres doğrulama (`aiBase`), model listesi ve kullanım sayacı; IP'ye sabitlenen bağlantı ve Gemini DNS yedeği; sağlayıcı kataloğu; hesapta şifreli AI ayarı. |
 | `lib/answer-key.ts`, `lib/answer-key-ocr.ts` | Cevap anahtarı ayrıştırma/uygulama; görsel anahtarın OCR'ı. |
 | `lib/db.ts`, `lib/storage.ts`, `lib/local-auth.ts`, `lib/session.ts`, `lib/server.ts`, `lib/assets.ts`, `lib/initial-account.ts` | Sunucu tarafı: veri, kova, parola/oturum, `currentUser()`, yetki (`owner()`, `sameOrigin()`), görsel kaydı, ilk hesap. |
 | `lib/student-question.tsx`, `question-text-editor.tsx`, `manual-option-tools.tsx`, `editor-*.ts`, `manual-option*.ts`, `draft-storage.ts`, `conversion-diagnostics.ts`, `question-quality.ts` | Öğrenci soru bileşeni, düzenleyici araçları, IndexedDB taslağı, tanılama paketi, uyarı sınıfları. |
 | `public/vendor/` | Çevrimdışı çalışan PDF.js (cmaps, fontlar, wasm) ve Tesseract (worker, LSTM çekirdekleri, `tur`/`eng` dil modelleri), ~25 MB. |
-| `tests/` | 34 `*-regression.mjs` + `local-server.mjs`, `standalone-packaging.mjs`, `fixtures/` (sentetik PDF), `reference/` (3 gerçek sınav PDF'i). `fixtures/scanned-sections.pdf` taranmış, iki sütunlu, kapak tablolu, 2×2 şıklı ve dört sütun anahtarlı anonim sınavdır; `scripts/fixtures/scanned-sections.mjs` ile yeniden üretilir ve `scanned-sections-regression.mjs` onu gerçek OCR hattından geçirir (bulduğu açıklar: docs/YOL-HARITASI.md madde 25). |
+| `tests/` | 40 `*-regression.mjs` + `local-server.mjs`, `standalone-packaging.mjs`, `fixtures/` (sentetik PDF), `reference/` (3 gerçek sınav PDF'i). `fixtures/scanned-sections.pdf` taranmış, iki sütunlu, kapak tablolu, 2×2 şıklı ve dört sütun anahtarlı anonim sınavdır; `scripts/fixtures/scanned-sections.mjs` ile yeniden üretilir ve `scanned-sections-regression.mjs` onu gerçek OCR hattından geçirir (bulduğu açıklar: docs/YOL-HARITASI.md madde 25). |
 | `scripts/` | build/serve/yedek/hesap, test koşucuları, `licenses.mjs`, OCR ve tanılama araçları (`scripts/ocr/`), `windows/*.cmd`. |
 | `docs/` | Üç rehber (`KURULUM-ISLETIM`, `GELISTIRICI-REHBERI`, `LLM-MANAGER`), `lisanslar/` (otomatik üretilir — elle düzenlemeyin), `tail-comparison.json` (test girdisi). |
 
@@ -88,13 +89,14 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `exams/{id}/attempts/{uuid}.json` | Öğrenci sonucu (tam kayıt: soru bazlı `details` ve anahtar dahil, yalnız sunucuda). `customMetadata.s` hafif özet (`attemptSummary`: ad, puan, D/Y/B, süre, `version`, bölüm puanları), `customMetadata.c` ad kilidinin anahtarı (sonuç silinince serbest bırakılır). Özeti olmayan eski kayıtlar tam kayıttan türetilir. En fazla 5000 sonuç listelenir (analiz için 3000). |
 | `owned/{ownerHash}/{id}` | Öğretmenin sınav özeti (`examSummary`: başlık, sayı, `version`, durum alanları); "Sınavlarım" listesi. `GET /api/exams` silinmişleri gizler, `?deleted=1` yalnız silinmişleri verir; en fazla `OWNED_SCAN_LIMIT` (5000) özet taranır. |
 | `exams/{id}/tokens/{hash}` | Deneme belirteci; `customMetadata`: `exp`, `st` ve ad verildiyse `n` (ad), `dl` (süre sonu). Gönderimde silinir; adlı ve gönderilmemiş belirteç "göndermedi" listesi için `ABANDONED_DAYS` (7) gün daha tutulur (süresi geçmiş belirteç yine de kullanılamaz). |
+| `ai-settings/{ownerHash}` | Öğretmenin hatırlattığı AI ayarı; `secret` AES-256-GCM (AAD: hesap + adres), anahtar dosyası veritabanının yanındaki `ai-encryption.key`. |
 | `pdfs/{ownerHash}/{uuid}` | Sınavdan bağımsız yüklenen PDF (`customMetadata`: ad, boyut, tarih); hesap başına en çok 100. |
 
 `ownerHash` = `SHA-256(userId)` (`lib/server.ts` → `owner()`).
 
 **`Exam` / `Question`** (`lib/quiz.ts`): temel alanlar `title, subject, duration, questions[], sections[]`; `Question` temel olarak `id, number, sectionId, text, textMarks, options[], correct (null = anahtar yok), page, image, optionImages[], reviewed, warnings[], provenance` ve görüntü korumasına, kırpma onayına ve gösterim tercihine ait yaklaşık 50 alan daha. `correct === null` olan soru puanlanmaz (`grade` yalnız anahtarı olan sorulardan puan hesaplar).
 
-**Tarayıcı tarafı depolar:** IndexedDB `pdfquiz/draft` (düzenleme taslağı, `lib/draft-storage.ts`), localStorage `pdfquiz-theme` ve `attempt-<id>` (öğrencinin devam eden yanıtı). AI anahtarı hiçbirinde saklanmaz.
+**Tarayıcı tarafı depolar:** IndexedDB `pdfquiz/draft` (düzenleme taslağı, `lib/draft-storage.ts`), localStorage `pdfquiz-theme` ve `attempt-<id>` (öğrencinin devam eden yanıtı). AI anahtarı hiçbirinde saklanmaz (isteğe bağlı kayıt yalnız sunucuda, şifreli).
 
 **Sınır değerleri (kodda doğrulandı):** PDF 20 MB / 100 sayfa, 300 soru, 1200 görsel, sınav JSON'u 24 MiB, form gövdesi 48 MB, sonuç gövdesi 50 KB, AI isteği 6 MiB, AI sayfa görseli 5 MB.
 
@@ -127,7 +129,9 @@ Tarayıcı (ağır iş burada)                          Sunucu (ince)
 | `DELETE /api/exams/{id}?action=pdf` | yalnız sahibi + `sameOrigin` | Yalnız kaynak PDF'yi siler; sınav ve sonuçlar kalır. |
 | `POST /api/auth/password` | oturum + `sameOrigin` | `{current, next}`: mevcut şifre doğrulanır (kullanıcı başına 5 hatalı deneme/15 dk → 429, artan gecikme), yeni şifre 12–256 karakter ve eskisinden farklı olmalı; başarıda **geçerli oturum dışındaki tüm oturumlar kapanır**. |
 | `POST /api/auth/sessions` | oturum + `sameOrigin` | `{scope:'others'}` geçerli oturumu korur, `{scope:'all'}` hepsini kapatır ve çerezi siler. `GET /api/auth/me` etkin oturum sayısını (`sessions`) da verir. Oturum listesi/cihaz adı yoktur (şema yalnız token özeti, kullanıcı ve bitiş tutar). |
-| `POST /api/ai` | öğretmen + `sameOrigin` | Kullanıcının anahtarıyla izinli üç adrese istek aktarır (§8). |
+| `POST /api/ai` | öğretmen + `sameOrigin` | Kullanıcının anahtarıyla seçtiği sağlayıcıya istek aktarır (§8); `saved:true` ise kayıtlı anahtarı sunucu ekler. |
+| `POST /api/ai/models` | öğretmen + `sameOrigin` | `{base, key}` ya da `{base, saved:true}` → `{models}`; hesap başına 30/10 dk. |
+| `GET/PUT/DELETE /api/ai/settings` | öğretmen (değiştirenlerde `sameOrigin`) | Katalog + kayıtlı ayar (anahtar yerine yalnız `hasKey`); demo hesabında `PUT` 403. |
 | `GET /api/health` | herkes | `SELECT 1` + `user.count()`. |
 | `/llm`, `/api/llm/*` | Basic auth (`LLM_ADMIN_*`) | LLM Manager paketine devredilir (§9). |
 
@@ -142,6 +146,9 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 - **Otomatik metin düzeltmesi yok.** Eksik şık, PDF cevap anahtarı ve AI önerileri **öğretmen onayı olmadan uygulanmaz**; manuel alanlar AI'ya karşı kilitlidir.
 - Kırmızı mürekkep/kalem izi tespiti ve işaretsiz "güvenli kopya" üretimi (`eraseRedPixels`, `studentImage`, `imageProtection`) öğrenciye cevap sızmasını önler.
 - AI **yalnız** kalite kapısı bulunan alanlara, kullanıcı çağrı tahminini onayladıktan sonra gider (`hybrid.ts`); yerel sonuç hata durumunda korunur. Modlar: "Otomatik / Yerel-önce / AI-önce".
+- **Kenar bandındaki soru satırları** (`isBodyLine`, `pdf-layout.ts`): aynı kalıp satır birden çok sayfada kenar bandına düşse de soruya bağlıysa (üstte aynı sütunda numara/şık, altta normal aralıkla bitişik satır) üst/alt bilgi sayılmaz; böyle bir satır yine de silinirse soru uyarı alır.
+- **Ortak bilgi** (`takeSharedPassages`, `applySharedPassages`): "47-50. soruları … göre" başlığı soru sayılmaz; altındaki metin/tablo aralıktaki her soruya eklenir ve uyarı taşır.
+- **Özet = önizleme kapısı:** metin olarak gösterilen şıkkın boş olması, görseli olsa da eksiktir (`warningClasses`, `solutionSummary`, `examIssues` aynı kural).
 - **Numara boşluğu kapısı** (`gapBoundaryWarnings`, `pdf-layout.ts`): bölüm içinde numara dizisinde boşluk varsa (1 → 6) boşluktan önceki soru, onaylanana kadar `BOUNDARY` sayılan "başka soru içeriği içerebilir" uyarısı alır; böylece sessiz yanlış eşleşme "sorunsuz" görünmez. Beklenen sayı kapak metninden (`Soru Sayısı: N`, `Toplam soru sayısı N`, ilk 3 sayfa) da okunur; tablo başlığındaki ilk hücre toplam sanılmaz.
 - **Noktasız numara birleştirme** (`mergeDetachedNumbers`, `pdf-layout.ts`): OCR bazen kalın numaranın noktasını okumaz ve numarayı metinden ayrı bir satır verir ("10" + "Visual Basic'te …"). Yalnız taranmış (`ocrGeometry` var) soru sayfalarında; sütunda komşu numaralı sorular arasına sıra olarak oturan, aynı hizada ≥4 karakterlik, kod görünümsüz bir metin satırının solundaki çıplak 1–3 haneli satır, bir sonraki işarete kadar ≥2 şık satırı varsa "N." işaretçisi sayılır. Birleşen soru "numara sıradan çıkarıldı" (`NUMBER_INFERENCE`) uyarısı alır.
 - **Harfsiz şık çıkarımı** (`inferUnlabeledChoices`, `repairOptionSequence` içinde): OCR şık harflerini hiç okumayıp satırları yalnız ")" ile başlatırsa, tek sütunda hizalı 3–`maxChoices` satır (harfli olanlar konumlarıyla uyuşmalı, satır arası ≤ .12) harfini konumdan alır; mevcut "Sıra çıkarımı" uyarısı onaya bağlı kalır. En az 2 harfli satır varsa eski onarım yolu çalışır.
@@ -153,7 +160,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 
 ## 8. AI (kalite kontrolü) — LLM Manager'dan bağımsız
 
-`/api/ai` → `requestAI` (`lib/ai.ts`): izinli adresler **yalnızca** `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`. Anahtar her istekte tarayıcıdan gelir (`payload.key`), sunucuda saklanmaz. `providerFetch`, yalnız Gemini adresi `ENOTFOUND` verirse `dns.resolve4` ile yeniden dener. İstek zaman aşımı 65 sn.
+`/api/ai` → `requestAI` (`lib/ai.ts`): adres serbesttir ama `aiBase` yalnız genel bir HTTPS alan adını kabul eder (IP, yerel ad, kimlik bilgisi, sorgu reddedilir); `providerFetch` alan adını çözer, özel ağa çözülüyorsa reddeder ve bağlantıyı denetlenen IP'ye sabitler; yönlendirme izlenmez. `AI_ALLOW_LOCAL=true` yalnız `http://localhost`/`127.0.0.1`/`[::1]` adreslerini açar. Anahtar tarayıcıdan gelir (`payload.key`) ya da öğretmen "hatırla" dediyse sunucuda şifreli kayıttan eklenir; kayıtlı anahtar yalnız kaydedildiği adrese gider. Anthropic adresine `response_format`/`temperature` gönderilmez. `providerFetch`, yalnız Gemini adresi `ENOTFOUND` verirse `dns.resolve4` ile yeniden dener. İstek zaman aşımı 65 sn.
 
 ## 9. LLM Manager (`/llm`) ve ilk hesap
 
@@ -162,7 +169,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 
 ## 10. Test düzeni (bir şey değiştirmeden önce okuyun)
 
-- **Standart paket** `pnpm test` → `scripts/run-tests.mjs`: (1) `check-test-policy.mjs` (`skip` yasak; `lib/db.ts`'i yükleyen test kendi `process.env.DATABASE_URL`'ini ayarlamalı), (2) `licenses.mjs --check`, (3) sabit **liste**deki dosyalar sırayla (`--test`, `tail` hariç). Toplam **345 test**; 38 dosya, yaklaşık yarısı saf mantık, kalanı React/SSR ve API akışı.
+- **Standart paket** `pnpm test` → `scripts/run-tests.mjs`: (1) `check-test-policy.mjs` (`skip` yasak; `lib/db.ts`'i yükleyen test kendi `process.env.DATABASE_URL`'ini ayarlamalı), (2) `licenses.mjs --check`, (3) sabit **liste**deki dosyalar sırayla (`--test`, `tail` hariç). Toplam **361 test**; 40 dosya, yaklaşık yarısı saf mantık, kalanı React/SSR ve API akışı.
 - **Yeni test dosyasını `scripts/run-tests.mjs` içindeki `suites` listesine eklemek zorunludur;** dosya adı `tests/<ad>-regression.mjs` olmalı. Listede olmayan dosya sessizce çalışmaz.
 - **Kaynak, TypeScript'ten anlık derlenir:** testler `typescript.transpileModule` ile `lib/*.ts` ve `app/**/*.tsx`'i `.test-tmp/qa/modules/` altına CommonJS yazar; bağımlılıklar test dosyası içinde mock'lanır: derleme çıktısındaki `lib/session.js` yerine `global.__qaUser` döndüren bir stub, `lib/storage.js` yerine bellek kovası yazılır (bu dosyalar `.test-tmp/` altında üretilir, kaynakta yoktur). Modül eklerseniz test dosyalarındaki derleme listesine (`for (const name of [...])`) eklemeniz gerekebilir.
 - **Gerçek DB yok:** `test` tüm testlere `.test-tmp/run-tests/quiz.db` verir; sunucu testi (`test:server`) sistem geçici klasöründe DB kurar. Gerçek `data/quiz.db`'ye dokunan test yazmayın.
@@ -197,7 +204,7 @@ Hata yanıtları `error(e)` (`lib/server.ts`) ile üretilir: `'AUTH'` → 401 ("
 2. Rol yoktur: hiçbir hesap başkasının verisine erişemez. Demo şifresi herkesçe bilindiğinden demo hesabına ek yetki verilmez; `DEMO_PASSWORD` boşken bilinen şifre çalışmamalıdır. Öğretmen işlemleri `owner()` ile sahiplik kontrolü yapar; başka öğretmenin görseli kopyalanamaz (`saveAssets`).
 3. Değiştiren her istek `sameOrigin` ile doğrulanır: `Origin` varsa uygulamanın adresiyle eşleşmeli; yoksa `Sec-Fetch-Site` `same-origin`/`none` olmalı, aksi halde `403` ile reddedilir. İstemci IP'si yalnız `TRUST_PROXY=true` iken (güvenilir ters vekilin eklediği son `X-Forwarded-For` girdisi) kullanılır; kapalıyken tüm istemciler tek anahtar sayılır.
 3a. Öğrenci sonucu yanıtı toplam puanı verir; her gönderim bir tahmin sinyali olduğundan belirteç + hız sınırı kaldırılmamalıdır. Güvenlik başlıkları (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`) `next.config.ts` içindedir; yeni dış kaynak/worker eklerseniz CSP'yi güncelleyin.
-4. AI adres beyaz listesi genişletilirken SSRF riski düşünülmelidir.
+4. AI adresi serbest olduğundan SSRF kapıları (`aiBase` + `providerFetch` IP denetimi/sabitleme, yönlendirme yasağı) gevşetilmemelidir. Kayıtlı AI anahtarı hiçbir yanıtta geri verilmez, başka adrese gönderilmez, demo hesabında saklanmaz.
 5. Yayın kapısı (`examIssues`/`validateExam` ve arayüzdeki paylaşım onayı): kodda doğrulanan engeller — hiç soru olmaması, `OKUNAMADI` yer tutucusu, eksik/belirsiz şık görseli, gövde sınırı bulunamaması, komşu alana taşan kırpma, kalem izi çakışması, güvenli kopya onayı beklemesi, renkli işaret gizlemenin kapalı olması, geçersiz şık sayısı. Arayüz ayrıca doğru cevapların tamamlanmasını ve açık onayı ister. Kapıyı gevşeten değişiklikler açıkça tartışılmalıdır.
 
 ## 14. Bilinen borçlar ve geliştirme fırsatları

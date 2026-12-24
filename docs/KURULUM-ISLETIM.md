@@ -52,4 +52,6 @@ Windows'ta `build`, pnpm bağımlılık bağlantılarını ve SQLite yerel paket
 - Tablolar: `User`, `Session`, `LoginLimit`, `StoredObject`. Sınav JSON'u, PDF, görseller ve sonuçlar `data/quiz.db` içindedir (`.env` içindeki `DATABASE_URL` ile değiştirilebilir). Depoda gerçek kullanıcı verisi, oturum veya API anahtarı yoktur.
 - Yedek: `pnpm backup` → `backups/` altında (`BACKUP_DIR` ile değiştirilebilir) `quiz-<tarih>.db` SQLite snapshot'ı (PDF ve görseller dahil).
 - Taşıma: yeni uygulamayı kurup durdurun, veritabanı dosyasını yedekle değiştirin. Tarayıcı IndexedDB taslakları başka alan adına kendiliğinden taşınmaz.
+- Öğretmenlerin "hatırla" dediği AI anahtarları veritabanında şifreli durur; şifre çözme anahtarı aynı klasördeki `ai-encryption.key` dosyasıdır ve `pnpm backup` onu **almaz**. Dosya olmadan geri yüklenen yedekte yalnız AI anahtarları yeniden girilir, başka veri etkilenmez.
+- `AI_ALLOW_LOCAL` (varsayılan `false`): `true` olursa AI ayarlarında `http://localhost` adresli yerel modeller (ör. Ollama) kullanılabilir. İnternete açık sunucuda açmayın.
 - `/llm` paneline ait `data/llm-profiles.json` ve `data/llm-encryption.key` dosyaları ayrıca yedeklenmelidir ([LLM-MANAGER.md](LLM-MANAGER.md)).

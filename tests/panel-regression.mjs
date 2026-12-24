@@ -104,3 +104,15 @@ test('Demo hesabı: kurulur, örneklerle dolar, giriş bilgisi gösterilir; adı
  assert.equal(await demo.ensureDemo({DEMO_EMAIL:'ayse@example.test',DEMO_PASSWORD:'demo12345678'}),'conflict');assert.equal(await demo.demoLogin({DEMO_EMAIL:'ayse@example.test',DEMO_PASSWORD:PW}),null,'gerçek hesap açıklanmaz');assert.ok(await auth.authenticate('ayse@example.test',PW),'gerçek hesap değişmez');});
 
 test('Yalnız demo hesabı varken .env ile ilk gerçek hesap yine oluşturulur',async()=>{const env={DEMO_EMAIL:'demo@local.test',DEMO_PASSWORD:'demo12345678'};await demo.ensureDemo(env);const id=await db.setting.get('demoUserId');for(const e of ['eski','ayse','mehmet'])await db.$queryRawUnsafe(`DELETE FROM "User" WHERE "email"='${e}@example.test'`);assert.ok(id);assert.equal(await ensureInitialTeacher({INITIAL_ADMIN_PASSWORD:PW}),'created');assert.equal(await ensureInitialTeacher({INITIAL_ADMIN_PASSWORD:PW}),'exists');});
+test('Çok görselli sınav: yayın, kopyalama ve kalıcı silme görselleri tek işlemde yazar/siler',async()=>{
+ await auth.createTeacher('toplu@example.test','Toplu',PW);await enter('toplu','toplu@example.test');const store=db.storedObject,real={insertMany:store.insertMany,deleteMany:store.deleteMany,upsert:store.upsert};let batches=0,single=0;
+ store.insertMany=async rows=>{batches++;return real.insertMany.call(store,rows);};store.upsert=async a=>{if(a.where.key.includes('/assets/'))single++;return real.upsert.call(store,a);};
+ try{
+  const d=definition('Görselli');d.questions[0].optionImages=[1,2,3,4].map(n=>'data:image/png;base64,'+Buffer.from('görsel'+n).toString('base64'));const f=new FormData();f.set('exam',JSON.stringify(d));f.set('pdf',PDF());
+  const r=await call(exams.POST,'/api/exams',{method:'POST',body:f});assert.equal(r.status,201,await r.clone().text());const id=(await r.json()).id;
+  const assets=async i=>(await bucket.list({prefix:'exams/'+i+'/assets/',limit:1000})).objects.length;assert.equal(await assets(id),4);assert.deepEqual([batches,single],[1,0]);
+  const copy=(await (await ex(id,'?action=duplicate',{method:'POST'})).json()).id;assert.equal(await assets(copy),4);
+  assert.equal((await ex(id,'',{method:'DELETE'})).status,200);const p=await ex(id,'?action=purge',{method:'DELETE',body:{title:'Görselli'}});assert.equal(p.status,200,await p.clone().text());
+  assert.equal((await bucket.list({prefix:'exams/'+id+'/',limit:10})).objects.length,0);assert.equal(await assets(copy),4);
+ }finally{Object.assign(store,real);}
+});

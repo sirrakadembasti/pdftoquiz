@@ -10,7 +10,8 @@ export function warningClasses(q:Question):WarningClasses{
  if(!q.reviewed&&q.warnings?.some(w=>/numara sıradan çıkarıldı/i.test(w)))structural.push('NUMBER_INFERENCE');
  if(!q.reviewed&&q.warnings?.some(w=>/ikinci şık|tekrarlanan şık|başka soru|yutul/i.test(w)))structural.push('BOUNDARY');
  if(!q.text.trim()&&!q.image)structural.push('EMPTY_TEXT');
- if(q.options.some((v,i)=>!v.trim()&&!q.optionImages?.[i])&&!(q.image&&q.imageIncludesOptions))structural.push('EMPTY_OPTION');
+ // Şıklar metin olarak gösterilecekse görselin var olması boş metni kapatmaz: önizleme kapısı (examIssues) da metin ister.
+ if((q.optionDisplay||'text')==='text'?q.options.some(v=>!v.trim()):q.options.some((v,i)=>!v.trim()&&!q.optionImages?.[i])&&!(q.image&&q.imageIncludesOptions))structural.push('EMPTY_OPTION');
  if(q.hasFigure&&!q.image&&!q.optionImages?.some(Boolean))structural.push('FIGURE');
  for(const code of codes){
   if(['NUMBER_INFERENCE','BOUNDARY','UNREADABLE','EMPTY_OPTION','HEADER_BAND','FOOTER_BAND','NEIGHBOR_OVERLAP'].includes(code)){if(!q.reviewed||code==='UNREADABLE'&&q.placeholder&&!q.placeholder.resolved)structural.push(code);}

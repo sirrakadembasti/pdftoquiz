@@ -66,6 +66,8 @@ Taranmış belgelerde yoğun öğretmen kontrolü beklenir; bu uygulamanın belg
 
 - Kalite hedefleri ham kod yerine Türkçe neden, soru numarası, sayfa ve bölüm adıyla gösterilir; eksik şıklar A–E harfleriyle belirtilir.
 - AI sonucu şu durumlardan biri olarak açıklanır: uygulandı, onay bekliyor, yerel sonuç korundu, kullanıcı işlemi gerekiyor, atlandı, teknik olarak tamamlanamadı. Geçersiz yanıt ve sağlayıcı hataları yerel içeriğin değişmediğini belirtir.
+- **AI ayarları paneli** (`app/ai-settings.tsx`): sağlayıcı ve model listesi LLM Manager kataloğundan (`lib/ai-catalog.ts`) gelir; adres, model ve özel sağlayıcı adı elle de yazılabilir, modeller sağlayıcının `/models` adresinden çekilebilir. Anahtar varsayılan olarak yalnız sekmededir; "hatırla" işaretlenirse hesapta şifreli saklanır (demo hesabında yok) ve tarayıcıya geri gönderilmez. Modelin görsel desteğini yalnız bağlantı testi doğrular.
+- Anthropic'in OpenAI uyumlu adresi `response_format: json_object` ve `temperature: 0` değerlerini reddettiği için bu alanlar ona gönderilmez.
 - Kırmızı piksel temizleme yalnız sağlayıcıya giden geçici kopyayı değiştirir; yerel taslak korunur.
 - AI önerisi uygulanınca kalite planı, çözümleme özeti ve şüpheli soru listesi anında yeniden hesaplanır.
 - AI anahtarı yalnız sekme belleğindedir; diske, `.env`'e veya veritabanına yazılmaz.

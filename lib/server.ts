@@ -2,6 +2,7 @@ import {sortQuestions,validateExam,attemptSummary,personKey,type Exam,type Attem
 import {sqliteBucket} from './storage';
 import {currentUser} from './session';
 export function bucket(){return sqliteBucket;}
+export async function removeKeys(keys:string[]){const b=bucket() as any;if(b.deleteMany)await b.deleteMany(keys);else for(const k of keys)await b.delete(k);}
 export async function owner(){const u=await currentUser();if(!u)throw new Error('AUTH');const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.userId));return Array.from(new Uint8Array(h)).map(x=>x.toString(16).padStart(2,'0')).join('');}
 export class HttpError extends Error{status:number;constructor(status:number,message:string){super(message);this.status=status;}}
 export class NotFound extends HttpError{constructor(message='Bulunamadı.'){super(404,message);}}
@@ -56,7 +57,7 @@ export function assertOpen(e:any,now=Date.now()){
 }
 // Güncellemede artık başvurulmayan görselleri siler (aynı sınavın assets/ klasörü; yalnız yeni tanımda geçmeyenler).
 // Saklanan sürümlerin (exams/{id}/versions/) görselleri de kullanımda sayılır; geri alınan sürüm görsellerini kaybetmez.
-export async function pruneAssets(id:string,exam:unknown){const texts=[JSON.stringify(exam)];for(const o of (await bucket().list({prefix:`exams/${id}/versions/`,limit:1000})).objects){const v=await bucket().get(o.key);if(v)texts.push(JSON.stringify(await v.json()));}const used=new Set(texts.flatMap(t=>[...t.matchAll(/action=asset&key=([a-f0-9-]{36})/g)].map(m=>m[1])));const rows=await bucket().list({prefix:`exams/${id}/assets/`,limit:1000});for(const o of rows.objects)if(!used.has(o.key.split('/').pop()!))await (bucket() as any).delete(o.key);}
+export async function pruneAssets(id:string,exam:unknown){const texts=[JSON.stringify(exam)];for(const o of (await bucket().list({prefix:`exams/${id}/versions/`,limit:1000})).objects){const v=await bucket().get(o.key);if(v)texts.push(JSON.stringify(await v.json()));}const used=new Set(texts.flatMap(t=>[...t.matchAll(/action=asset&key=([a-f0-9-]{36})/g)].map(m=>m[1])));const rows=await bucket().list({prefix:`exams/${id}/assets/`,limit:1000});await removeKeys(rows.objects.map(o=>o.key).filter(k=>!used.has(k.split('/').pop()!)));}
 export async function saveExamState(e:any){const summary=examSummary(e);await bucket().put(`exams/${e.id}/definition.json`,JSON.stringify(e));await bucket().put(`owned/${e.owner}/${e.id}`,JSON.stringify(summary),{customMetadata:{summary:JSON.stringify(summary)}});}
 
 // Sonuç listeleme: kayıtlar `attempts/` altında; hafif özet customMetadata.s içindedir (eski kayıtlar için tam kayıttan türetilir).
@@ -74,7 +75,7 @@ export async function readVersion(id:string,n:number){const o=await bucket().get
 
 // Kalıcı silme (GERİ ALINAMAZ): sınavın tüm kayıtları (PDF, görseller, sürümler, sonuçlar, belirteçler, kilitler) ve liste kaydı silinir.
 // Tanım ve liste kaydı en son silinir; yarıda kalırsa sınav hâlâ "silinmiş" görünür ve işlem yeniden denenebilir.
-export async function purgeExam(id:string,e:any){const b=bucket() as any,definition=`exams/${id}/definition.json`;for(let round=0;round<200;round++){const rows=await b.list({prefix:`exams/${id}/`,limit:1000});const keys=rows.objects.map((o:any)=>o.key as string).filter((k:string)=>k!==definition);if(!keys.length)break;for(const k of keys)await b.delete(k);}await b.delete(definition);await b.delete(`owned/${e.owner}/${id}`);}
+export async function purgeExam(id:string,e:any){const b=bucket() as any,definition=`exams/${id}/definition.json`;for(let round=0;round<200;round++){const rows=await b.list({prefix:`exams/${id}/`,limit:1000});const keys=rows.objects.map((o:any)=>o.key as string).filter((k:string)=>k!==definition);if(!keys.length)break;await removeKeys(keys);}await b.delete(definition);await b.delete(`owned/${e.owner}/${id}`);}
 
 // "Sınavlarım" listesi: öğretmenin özetleri (owned/) sayfa sayfa okunur (en çok OWNED_SCAN_LIMIT), silinmişler ayrılır, ad/derse göre aranır,
 // yeniden eskiye sıralanır ve istenen sayfa döner. (Eski davranış anahtar sırasıyla rastgele ilk 100 kaydı alıyordu.)

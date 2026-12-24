@@ -192,6 +192,7 @@ Karar (kullanıcı): uygulama kişiseldir, rol ve yönetici onayı yoktur. PR #2
 ## 24 Aralık 2026: sessiz satır kaybı, kalite özeti ve AI ayarları
 
 - **Sessiz satır kaybı (kapandı):** farklı sayfalarda aynı kenar bandına düşen aynı soru satırları ("değildir?", "Müdürlüğü") üst/alt bilgi sanılıp siliniyordu; 50 soruluk gerçek bir kurum sınavında 12 soru etkilendi ve özet "sorun yok" dedi. `isBodyLine` gövdeye bağlı satırı korur. Regresyon: `tests/repeated-body-regression.mjs`, `e2e/repeated-body.spec.ts`.
+- **Soru bankası çıktısı (kapandı):** iki gerçek 70 soruluk sınavda künye satırı 52 sorunun son şıkkına yapışıyor, 9 soruda gövdenin ilk satırı önceki soruya kayıyor, boş E şıkları önizlemeyi engelliyor ve cevap çemberi şık görsellerinde kalıyordu. Şimdi 70/70 soru dört şıklı; 70 çemberli cevap öğretmen onayına sunuluyor. Regresyon: `tests/question-bank-regression.mjs`, `e2e/question-bank.spec.ts`. Açık kalan: taranmış sayfada siyah kalemle çizilmiş çember ve vektörle çizilmiş şekil algılanmıyor.
 - **Yayınlama süresi:** görseller tek SQLite işleminde yazılıyor; yavaş diskte aynı sınav 71 sn yerine 2,7 sn.
 - **AI ayarları:** katalog, serbest adres, model listesi, isteğe bağlı şifreli anahtar. Gerçek sağlayıcıyla deneme yapılmadı (yalnız sahte sağlayıcı).
 

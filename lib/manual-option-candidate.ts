@@ -1,6 +1,6 @@
 import type {Question} from './quiz';
 /** Rendering only. Does not extract text, invoke OCR, save a candidate or approve it. */
-export async function renderOptionCandidate(pdf:any,q:Question,index:number):Promise<string>{
+export async function renderOptionCandidate(pdf:any,q:Question,index:number,render:(page:any,params:any)=>Promise<unknown>=(page,params)=>page.render(params).promise):Promise<string>{
  if(!pdf)throw new Error('Kaynak PDF yüklü değil.');
  const meta=q.provenance?.['optionImages.'+index],box=meta?.box;
  if(!box)throw new Error('Bu şıkkın kaynak geometrisi yok; PDF’den elle kırpın veya görsel yükleyin.');
@@ -9,7 +9,7 @@ export async function renderOptionCandidate(pdf:any,q:Question,index:number):Pro
  if(!Number.isFinite(v.width)||!Number.isFinite(v.height)||v.width<=0||v.height<=0||v.width*v.height>16000000)throw new Error('PDF sayfası yüksek DPI önizlemesi için çok büyük; elle alan seçin.');
  const c=document.createElement('canvas'),out=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);
  try{
-  await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+  await render(page,{canvasContext:c.getContext('2d'),viewport:v});
   const x=Math.floor(box.x*c.width),y=Math.floor(box.y*c.height),w=Math.min(c.width-x,Math.ceil(box.w*c.width)),h=Math.min(c.height-y,Math.ceil(box.h*c.height));
   if(w<3||h<3)throw new Error('Şık alanı çok küçük; elle kırpın.');
   const scale=Math.min(1,1600/w);out.width=Math.round(w*scale);out.height=Math.round(h*scale);out.getContext('2d')!.drawImage(c,x,y,w,h,0,0,out.width,out.height);
